@@ -139,6 +139,13 @@ function drawCup(o,z){const p=pj(o.x,0,z),k=p.k;const sw=.55*k;X.fillStyle="#c9a
  X.fillStyle="rgba(150,50,20,.85)";X.beginPath();X.moveTo(b.x-wb,b.y);X.lineTo(m.x-wm,m.y);X.lineTo(tp.x-wt*.92,tp.y+.12*k);X.lineTo(tp.x+wt*.92,tp.y+.12*k);X.lineTo(m.x+wm,m.y);X.lineTo(b.x+wb,b.y);X.closePath();X.fill();
  X.strokeStyle="rgba(255,255,255,.85)";X.lineWidth=Math.max(1,.04*k);X.beginPath();X.moveTo(b.x-wb,b.y);X.lineTo(m.x-wm,m.y);X.lineTo(tp.x-wt,tp.y);X.moveTo(b.x+wb,b.y);X.lineTo(m.x+wm,m.y);X.lineTo(tp.x+wt,tp.y);X.stroke();
  X.beginPath();X.ellipse(tp.x,tp.y,wt,wt*.25,0,0,6.3);X.stroke();X.fillStyle="rgba(255,255,255,.35)";X.fillRect(m.x-wm*.6,m.y-.25*k,.05*k,.4*k)}
+function drawHurdle(o,z){const h=o.h,x0=o.x0-.85,x1=o.x1+.85,k=pj(0,0,z).k;
+ const post=(x)=>{const b=pj(x,0,z),tp=pj(x,h+.05,z);X.fillStyle="#7a6450";X.fillRect(b.x-.07*k,tp.y,.14*k,b.y-tp.y);X.fillStyle="#5a4838";X.fillRect(b.x-.16*k,b.y-.05*k,.32*k,.07*k)};
+ post(x0+.15);post(x1-.15);if(o.wide)post((x0+x1)/2);
+ const by0=h-.38,by1=h;const n=Math.max(4,Math.round((x1-x0)/.55));
+ for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n;const p1=pj(a,by1,z),p2=pj(b,by0,z);X.fillStyle=i%2?"#fbf6ee":"#c9564a";X.fillRect(p1.x,p1.y,p2.x-p1.x+.5,p2.y-p1.y)}
+ const l=pj(x0,by1,z),r=pj(x1,by0,z);X.strokeStyle="#6b5640";X.lineWidth=Math.max(1,.04*k);X.strokeRect(l.x,l.y,r.x-l.x,r.y-l.y);
+ if(o.wide&&z<40){X.fillStyle="#3b2f24";X.font=`800 ${Math.max(9,.42*k)|0}px 'IBM Plex Sans Arabic'`;X.textAlign="center";X.fillText("⬆ اقفز",(l.x+r.x)/2,l.y-.15*k)}}
 function drawPalm(o,z){const p=pj(o.x,0,z),k=p.k,h=o.h||3.4;const top=pj(o.x+(o.x<0?.25:-.25),h,z);
  X.strokeStyle="#a07a4f";X.lineWidth=Math.max(1.5,.22*k);X.lineCap="round";X.beginPath();X.moveTo(p.x,p.y);X.quadraticCurveTo(p.x,(p.y+top.y)/2,top.x,top.y);X.stroke();
  X.strokeStyle="#7f9c6b";X.lineWidth=Math.max(1,.13*k);for(let i=0;i<7;i++){const a=Math.PI+i*Math.PI/6;X.beginPath();X.moveTo(top.x,top.y);X.quadraticCurveTo(top.x+Math.cos(a)*.9*k,top.y-.5*k,top.x+Math.cos(a)*1.5*k,top.y+(Math.abs(Math.sin(a))*.3+.5)*k);X.stroke()}
@@ -163,7 +170,7 @@ function drawWorld(t,dt){X.drawImage(BG,0,0,W,H);
  objs.sort((a,b)=>b.z-a.z);
  let pd=false;
  for(const o of objs){if(o.hide||o.z>FAR||o.z<-CAMZ+.8)continue;if(!pd&&o.z<0){drawPlayer(t);pd=true}X.globalAlpha=fogA(o.z);
-  if(o.kind==="deco")o.palm?drawPalm(o,o.z):o.lamp?drawLamp(o,o.z):drawBooks(o,o.z);else if(o.kind==="obs")o.cup?drawCup(o,o.z):drawBooks(o,o.z);else if(o.kind==="coin")drawCoin(o,o.z,t);else if(o.kind==="gate")drawGate(o,o.z);X.globalAlpha=1}
+  if(o.kind==="deco")o.palm?drawPalm(o,o.z):o.lamp?drawLamp(o,o.z):drawBooks(o,o.z);else if(o.kind==="obs")o.hur?drawHurdle(o,o.z):o.cup?drawCup(o,o.z):drawBooks(o,o.z);else if(o.kind==="coin")drawCoin(o,o.z,t);else if(o.kind==="gate")drawGate(o,o.z);X.globalAlpha=1}
  if(!pd)drawPlayer(t);
  for(const p of parts){p.l-=dt;p.vy+=380*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;X.globalAlpha=Math.max(0,p.l*1.6);X.fillStyle=p.c;X.beginPath();X.arc(p.x,p.y,p.r,0,6.3);X.fill()}X.globalAlpha=1;parts=parts.filter(p=>p.l>0)}
 function drawPlayer(t){const run=G.run&&!G.paused&&G.count<=0,ph=run?t*11:t*2.5;const air=G.y>0;const bob=air?0:Math.abs(Math.sin(ph))*(run?.08:.02);const p=pj(G.px,G.y+1+bob,0),gd=pj(G.px,0,0),k=PK;
@@ -276,13 +283,18 @@ function step(now){requestAnimationFrame(step);let dt=(now-last)/1000;last=now;i
   const v=G.speed*G.slow*dt;G.dist+=v;G.speed=Math.min(22,G.speed+dt*.03);
   if(!G.qActive&&G.dist>G.nextQ)spawnQ();
   if(G.dist>G.nextDeco){scenery(FAR);G.nextDeco=G.dist+11}
-  if(!G.qActive&&G.dist>G.nextObs&&G.dist<G.nextQ-18){const ln=Math.random()*4|0;Math.random()<.6?add({kind:"obs",lane:ln,x:LX[ln],z:FAR,stack:mkStack(2+(Math.random()*2|0))}):add({kind:"obs",cup:1,lane:ln,x:LX[ln],z:FAR});
+  if(!G.qActive&&G.dist>G.nextObs&&G.dist<G.nextQ-18){const ln=Math.random()*4|0,r=Math.random();
+   if(r<.3){Math.random()<.6?add({kind:"obs",lane:ln,x:LX[ln],z:FAR,stack:mkStack(2+(Math.random()*2|0))}):add({kind:"obs",cup:1,lane:ln,x:LX[ln],z:FAR})}
+   else if(r<.6){const l0=Math.min(ln,2);add({kind:"obs",hur:1,x0:LX[l0],x1:LX[l0+1],x:(LX[l0]+LX[l0+1])/2,h:.85,z:FAR})}
+   else if(r<.8){add({kind:"obs",hur:1,wide:1,x0:LX[0],x1:LX[3],x:0,h:.8,z:FAR})}
+   else{const a=ln,b=(ln+2)%4;add({kind:"obs",lane:a,x:LX[a],z:FAR,stack:mkStack(3)});add({kind:"obs",cup:1,lane:b,x:LX[b],z:FAR})}
    const cl=(ln+1+(Math.random()*3|0))%4;for(let k=0;k<5;k++)add({kind:"coin",lane:cl,x:LX[cl],z:FAR+k*2.2});
    G.nextObs=G.dist+13+Math.random()*9}
   for(const o of objs)o.z-=v;
   if(gt)$("qbar").style.width=Math.max(0,Math.min(100,(1-(gt.z-.2)/(FAR-2.2))*100))+"%";
   for(const o of objs){if(o.done)continue;
    if(o.kind==="gate"&&o.z<.2){o.done=true;judge();$("qbar").style.width="0"}
+   else if(o.kind==="obs"&&o.hur&&Math.abs(o.z)<.5&&G.px>o.x0-1.4&&G.px<o.x1+1.4){if(G.y<o.h-.15){o.done=true;hit()}}
    else if(o.kind==="obs"&&Math.abs(o.z)<.7&&Math.abs(o.x-G.px)<1){const h=o.cup?.95:o.stack.reduce((s,b)=>s+b.h,0);if(G.y<h-.1){o.done=true;hit()}}
    else if(o.kind==="coin"&&Math.abs(o.z)<.8&&Math.abs(o.x-G.px)<.9&&G.y<1.5){o.done=true;o.hide=true;G.coins++;G.score+=1;hud();const p=pj(o.x,.85,0);burst(p.x,p.y,"#b07a45",6);snd("coin")}}
   if(objs.length&&objs[objs.length-1].z<-CAMZ||objs.some(o=>o.z<-CAMZ))objs=objs.filter(o=>o.z>-CAMZ);
